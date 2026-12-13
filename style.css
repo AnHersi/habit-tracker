@@ -1,0 +1,253 @@
+@font-face {
+  font-family:"Geist"; font-weight:100 900; font-display:swap;
+  src:url("fonts/geist.woff2") format("woff2");
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+:root {
+  color-scheme:light;
+  --page:#f4f5f6;
+  --sheet:#fff;
+  --well:#f4f5f6;      /* recessed surface on the sheet: the open editor */
+  --ink:#17181c;
+  --muted:#656a74;
+  --dot-missed:#b4b9c2;
+  --line:#e6e8eb;
+  --red:#b3382f;
+  --pad:32px;          /* the sheet bleeds out by this much, so its content lines up with the date */
+  --c:var(--ink);
+  --tint:color-mix(in srgb,var(--c) 14%,var(--surface));
+  --surface:var(--sheet);
+  color:var(--ink);
+  background:var(--page);
+  font:400 16px/1.5 "Geist",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+/* Habit colours share one lightness and strength, so none outshouts the others. */
+[data-colour=green] {--c:#1f8d54}
+[data-colour=orange] {--c:#ce6330}
+[data-colour=blue] {--c:#3c6ec8}
+[data-colour=purple] {--c:#8158ba}
+[data-colour=pink] {--c:#c5466f}
+[data-colour=teal] {--c:#0b8b9e}
+[data-colour] {--tint:color-mix(in srgb,var(--c) 14%,var(--surface))}
+body {margin:0}
+::selection {background:color-mix(in srgb,var(--c) 22%,#fff)}
+main {width:min(1120px,100% - 96px); margin:0 auto; padding:80px 0 48px}
+h1,h2,h3,p {margin:0}
+b {font-weight:500}
+button,input {font:inherit; color:inherit; letter-spacing:inherit}
+button {cursor:pointer; border:0; background:none; padding:0; -webkit-tap-highlight-color:transparent}
+button:disabled {cursor:default}
+:focus-visible {outline:2px solid var(--ink); outline-offset:2px}
+.glyph {width:18px; height:18px; flex-shrink:0; fill:none; stroke:var(--c); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+
+.solid,.plain,.danger {display:inline-flex; align-items:center; height:36px; padding:0 16px; border-radius:18px; font-weight:500; font-size:14px; white-space:nowrap; transition:background-color .15s,color .15s}
+.solid {background:var(--ink); color:#fff}
+.solid:hover {background:#363941}
+.plain {color:var(--muted)}
+.plain:hover {background:rgb(23 24 28 / .06); color:var(--ink)}
+.danger {background:var(--red); color:#fff}
+.danger:hover {background:#942b23}
+.remove:hover {background:rgb(179 56 47 / .09); color:var(--red)}
+
+/* Today. Type scale: 112 / 20 / 16 / 14 / 12. */
+h1 {font-size:clamp(52px,8.6vw,112px); font-weight:500; font-variant-numeric:normal; letter-spacing:-.048em; line-height:.9; margin-left:-.045em}
+#summary {display:flex; gap:12px; margin-top:24px; font-size:20px; line-height:1.4; letter-spacing:-.01em; color:var(--muted)}
+#summary b {color:var(--ink)}
+
+/* View and period */
+.controls {display:flex; align-items:center; justify-content:space-between; gap:12px 32px; margin:56px 0 16px}
+#views {display:flex; gap:4px; margin-left:-14px}
+#views button {height:36px; padding:0 14px; border-radius:18px; color:var(--muted); transition:background-color .15s,color .15s}
+#views button:hover {color:var(--ink)}
+#views [aria-pressed=true] {color:var(--ink); font-weight:500; background:rgb(23 24 28 / .07)}
+.period {display:flex; align-items:center; margin-right:-10px}
+h2 {margin-right:12px; font-size:16px; font-weight:500; font-variant-numeric:normal}
+.step {width:36px; height:36px; border-radius:50%; display:grid; place-items:center; color:var(--muted); transition:background-color .15s,color .15s}
+.step:hover:enabled {background:rgb(23 24 28 / .07); color:var(--ink)}
+.step:disabled {opacity:.4}
+.step svg {width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+#today {height:36px; padding:0 14px; margin-right:10px; border-radius:18px; font-size:14px; color:var(--muted)}
+#today:hover {background:rgb(23 24 28 / .07); color:var(--ink)}
+
+/* The sheet */
+#calendar {margin-inline:calc(var(--pad) * -1); padding:20px var(--pad); border-radius:20px; background:var(--sheet); box-shadow:0 0 0 1px rgb(23 24 28 / .035),0 1px 2px rgb(23 24 28 / .04)}
+.row {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; min-height:60px}
+.week .row {grid-template-columns:minmax(0,1fr) auto 92px}
+.days {display:grid; grid-template-columns:repeat(7,var(--cell)); align-self:stretch}
+.week {--cell:96px; --dot:30px; --missed:5px}
+.tail {text-align:right; font-size:14px; color:var(--muted); white-space:nowrap}
+.tail b {color:var(--ink)}
+
+/* Dates: today is a filled disc, the same shape as a done day */
+.head .days > span {display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0 4px}
+.days b {display:grid; place-items:center; width:30px; height:30px; border-radius:50%; font-size:15px; font-variant-numeric:normal}
+.now > b {background:var(--ink); color:#fff}
+.head small,.weekdays {font-size:12px; line-height:18px; color:var(--muted)}
+.head .now small {color:var(--ink); font-weight:500}
+.head .tail {align-self:end; padding-bottom:10px; font-size:12px}
+
+/* A habit: its name opens the settings in place */
+.item {position:relative; margin-inline:-16px; padding-inline:16px; border-radius:14px}
+.item.editing {--surface:var(--well); background:var(--well); margin-block:4px}
+.name {display:flex; align-items:center; gap:14px; justify-self:start; max-width:100%; min-width:0; min-height:40px; text-align:left; letter-spacing:-.005em; font-weight:500}
+button.name {margin-left:-12px; padding:0 14px 0 12px; border-radius:20px; transition:background-color .15s}
+button.name:hover {background:rgb(23 24 28 / .05)}
+.name span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+div.name {justify-self:stretch; margin-right:24px}
+input {width:100%; min-width:0; height:40px; padding:0 12px; border:0; border-radius:10px; background:var(--sheet); box-shadow:inset 0 0 0 1px rgb(23 24 28 / .1); font-weight:500}
+input:focus {outline:none; box-shadow:inset 0 0 0 1.5px var(--c)}
+input[aria-invalid] {box-shadow:inset 0 0 0 1.5px var(--red)}
+.name input {margin-left:-7px; padding-left:7px}
+
+.day {position:relative; width:100%; height:100%}
+.day::before,.day::after {content:""; position:absolute}
+.day::before {inset:0; margin:auto; width:var(--missed); height:var(--missed); border-radius:50%; background:var(--dot-missed); transition:width .16s ease-out,height .16s ease-out,background-color .16s,box-shadow .16s}
+.day:disabled::before {opacity:.5}
+.day.on::before,.day.now::before,.day:hover:enabled::before,.day:focus-visible::before {width:var(--dot); height:var(--dot)}
+.day:hover:enabled::before,.day:focus-visible::before,.day.now::before {background:var(--tint)}
+.day.now::before {box-shadow:inset 0 0 0 1.5px var(--c)}
+.day.on::before {background:none; box-shadow:none; z-index:1}
+.day.on:hover:enabled::before {background:color-mix(in srgb,var(--c) 82%,#000)}
+.day::after {pointer-events:none; top:50%; height:var(--dot); margin-top:calc(var(--dot) / -2)}
+.day.run::after {--end:calc(50% - var(--dot) / 2); left:var(--end); right:calc(var(--end) - 100% * (var(--run) - 1)); border-radius:calc(var(--dot) / 2); background:var(--c)}
+.run1 {--run:1} .run2 {--run:2} .run3 {--run:3} .run4 {--run:4} .run5 {--run:5} .run6 {--run:6} .run7 {--run:7}
+/* Every band ends on the same line. Round means the chain ended there, square means it carries on in the next row. */
+.day.from::after {border-top-left-radius:3px; border-bottom-left-radius:3px}
+.day.onward::after {border-top-right-radius:3px; border-bottom-right-radius:3px}
+/* Yesterday is done and today is open: show the link that would extend the chain. */
+.days {isolation:isolate}
+.day.open::after {left:-50%; right:50%; z-index:-1; background:var(--tint)}
+.day.open:first-child::after,.days > span + .day.open::after {left:0}
+.day:focus-visible {outline:none}
+.day:focus-visible::before {box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink); z-index:2}
+.pop::before {animation:press .3s ease-out}
+.pop.run1::after {animation:grow .2s cubic-bezier(.2,.8,.3,1)}
+
+/* Settings for the open habit */
+.editor {display:flex; align-items:center; gap:8px 32px; min-height:52px; padding:0 0 14px 32px}
+.editor p {flex:1}
+.swatches,.icons,.actions {display:flex; align-items:center}
+.swatches button,.icons button {position:relative; width:36px; height:36px; border-radius:50%; display:grid; place-items:center}
+.swatches {margin-left:-8px}
+.swatches button::before {content:""; width:20px; height:20px; border-radius:50%; background:var(--c); transition:box-shadow .15s,transform .15s}
+.swatches button:hover::before {transform:scale(1.12)}
+.swatches [aria-pressed=true]::before {box-shadow:0 0 0 3px var(--surface),0 0 0 4.5px var(--c)}
+.icons .glyph {stroke:var(--muted); transition:stroke .15s}
+.icons button:hover .glyph {stroke:var(--ink)}
+.icons [aria-pressed=true] {background:var(--tint)}
+.icons [aria-pressed=true] .glyph,.icons [aria-pressed=true]:hover .glyph {stroke:var(--c)}
+.actions {gap:4px; margin-left:auto}
+
+/* Adding a habit is the next row */
+.add {display:flex; align-items:center; gap:14px; min-height:60px; margin-inline:-16px; padding-inline:16px; border-radius:14px; transition:background-color .15s}
+.add .glyph {stroke:var(--muted)}
+.add input {flex:1; padding:0; border-radius:0; background:none; box-shadow:none}
+.add input::placeholder {color:var(--muted); opacity:1; font-weight:400}
+.add:hover,.add:focus-within {background:var(--well)}
+.add:focus-within .glyph {stroke:var(--ink)}
+.add:has(input:placeholder-shown) .solid {visibility:hidden}
+.empty {padding:28px 0 4px}
+.empty p {max-width:30ch; margin-bottom:20px; font-size:20px; line-height:1.4; letter-spacing:-.01em}
+
+/* Month: one calendar, a lane per habit */
+.month {--cell:minmax(0,1fr); --dot-missed:#cdd1d8; --dot:16px; --missed:4px; display:grid; grid-template-columns:272px minmax(0,1fr); gap:56px}
+.month .row,.month .add {min-height:48px}
+.month .editor {flex-wrap:wrap; padding-left:0}
+.month .icons {margin-left:-9px}
+.month .editor p {flex-basis:100%; font-size:14px}
+.legend {padding-top:22px}
+.weekdays {justify-items:center; padding:4px 0}
+.block {padding:8px 0 12px; box-shadow:inset 0 1px var(--line)}
+.dates {justify-items:center; padding-bottom:2px}
+.dates b {font-size:14px}
+.later b {color:var(--muted); font-weight:400}
+.lane {height:24px; transition:opacity .15s}
+.lane.dim {opacity:.18}
+.lane .day:disabled::before {display:none}
+
+
+/* Year: the week view's layout, one mark per week */
+.year .row {grid-template-columns:minmax(0,1fr) 672px 88px 112px}
+.strips {display:flex; align-items:center}
+.strips > div {flex:var(--weeks) 1 0; min-width:0}
+.strips svg {display:block; width:100%; fill:var(--c)}
+.strips path {fill:none; stroke:var(--line); stroke-width:.8}
+.strips .missed {fill:var(--dot-missed)}
+.strips circle.now {fill:var(--tint); stroke:var(--c); stroke-width:1}
+.strips .target {fill:transparent; cursor:pointer}
+.strips .target:hover {fill:rgb(23 24 28 / .06)}
+.months {display:grid; grid-template-columns:repeat(var(--weeks),minmax(0,1fr))}
+.months button {grid-row:1; width:max-content; margin-left:-5px; padding:2px 6px; border-radius:8px; font-size:12px; line-height:18px; color:var(--muted); transition:background-color .15s,color .15s}
+.months button:hover {background:rgb(23 24 28 / .06); color:var(--ink)}
+.months .now {color:var(--ink); font-weight:500}
+.year .head {min-height:44px}
+.year .head .tail {align-self:center; padding:0}
+.year .item .months,.year i {display:none}
+.year i {font-style:normal}
+
+/* Backup and restore, inline */
+footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 24px; margin-top:24px; font-size:14px; color:var(--muted)}
+.data {display:flex; gap:4px; margin-left:-14px}
+.data button {height:36px; padding:0 14px; border-radius:18px; transition:background-color .15s,color .15s}
+.data button:hover {background:rgb(23 24 28 / .07); color:var(--ink)}
+#restore-bar {flex:0 0 calc(100% + var(--pad) * 2); display:flex; align-items:center; justify-content:space-between; gap:12px 24px; margin-inline:calc(var(--pad) * -1); padding:16px var(--pad); border-radius:20px; background:var(--sheet); color:var(--ink); box-shadow:0 0 0 1px rgb(23 24 28 / .035),0 1px 2px rgb(23 24 28 / .04)}
+#warning {margin-bottom:40px; padding:14px 18px; border-radius:14px; background:#f7e4e1; color:#7a241d}
+#toast:not(:empty) {position:fixed; left:50%; bottom:28px; transform:translateX(-50%); max-width:calc(100% - 32px); padding:10px 18px; border-radius:20px; background:var(--ink); color:#fff; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; animation:rise .2s ease-out; z-index:10}
+
+@keyframes grow {from {transform:scale(.4)}}
+@keyframes press {from {background:color-mix(in srgb,var(--c) 70%,#000)}}
+@keyframes rise {from {opacity:0; transform:translate(-50%,8px)}}
+
+@media (max-width:1100px) {
+  .week {--cell:minmax(0,1fr)}
+  .week .row {grid-template-columns:minmax(0,200px) minmax(0,1fr) 76px}
+  .month {grid-template-columns:264px minmax(0,1fr); gap:28px}
+  .year .row {grid-template-columns:minmax(0,1fr) 54% 80px 108px}
+}
+@media (max-width:760px) {
+  main {width:calc(100% - 40px); padding:44px 0 32px}
+  :root {--pad:14px}
+  #summary {margin-top:16px; font-size:17px}
+  .controls {flex-wrap:wrap; margin:36px 0 12px}
+  .period {width:100%}
+  h2 {margin-right:auto}
+  #calendar {padding-block:12px}
+  .item,.add {margin-inline:-8px; padding-inline:8px}
+  .week {--dot:30px}
+  .week .row {grid-template-columns:minmax(0,1fr) auto; min-height:0; padding:8px 0}
+  .week .row .days {grid-column:1/-1; grid-row:2; height:44px}
+  .week .head {padding:0}
+  .week .head .days {grid-row:1; height:auto}
+  .week .head > :not(.days) {display:none}
+  div.name {margin-right:12px}
+  input {font-size:16px}
+  .editor,.month .editor {flex-wrap:wrap; gap:4px 8px; padding:0 0 12px}
+  .editor p {flex-basis:100%}
+  .swatches,.icons {justify-content:space-between; width:100%; margin:0 -8px}
+  .swatches button,.icons button {width:40px; height:40px}
+  .actions {width:100%; justify-content:space-between; margin-top:4px}
+  .remove {margin-left:-16px}
+  /* The key, the calendar, then adding a habit */
+  .month {--dot:18px; grid-template-columns:minmax(0,1fr); gap:0}
+  .legend {display:contents}
+  .month > div:last-child {margin-top:12px}
+  .month .add {order:1; margin-top:4px; min-height:52px}
+  .month .row {min-height:44px}
+  .lane {height:26px}
+  /* Two half-years, each with its own month names */
+  .year .row {grid-template-columns:136px minmax(0,1fr); gap:0; padding:8px 0 12px}
+  .year .head {display:none}
+  .year .row > .name {grid-column:1/-1}
+  .year .row > .tail {grid-row:2; text-align:left}
+  .year .row > .tail:first-of-type {padding-left:32px}
+  .year .strips {grid-column:1/-1; grid-row:3; display:block; margin-top:8px}
+  .year .strips > div + div {margin-top:4px}
+  .year .item .months {display:grid}
+  .year i {display:inline}
+  #restore-bar {flex-direction:column; align-items:flex-start}
+  #restore-bar .actions {margin-left:-2px}
+}
+@media (prefers-reduced-motion:reduce) {*,*::before,*::after {transition:none!important; animation:none!important}}

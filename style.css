@@ -34,7 +34,7 @@
 [data-colour] {--tint:color-mix(in srgb,var(--c) 14%,var(--surface))}
 body {margin:0}
 ::selection {background:color-mix(in srgb,var(--c) 22%,#fff)}
-main {width:min(1120px,100% - 96px); margin:0 auto; padding:80px 0 48px}
+main {width:min(1120px,100% - 96px); margin:0 auto; padding:40px 0 32px}
 h1,h2,h3,p {margin:0}
 b {font-weight:500}
 button,input {font:inherit; color:inherit; letter-spacing:inherit}
@@ -52,13 +52,13 @@ button:disabled {cursor:default}
 .danger:hover {background:#942b23}
 .remove:hover {background:rgb(179 56 47 / .09); color:var(--red)}
 
-/* Today. Type scale: 112 / 20 / 16 / 14 / 12. */
-h1 {font-size:clamp(52px,8.6vw,112px); font-weight:500; font-variant-numeric:normal; letter-spacing:-.048em; line-height:.9; margin-left:-.045em}
-#summary {display:flex; gap:12px; margin-top:24px; font-size:20px; line-height:1.4; letter-spacing:-.01em; color:var(--muted)}
+/* Today. Type scale: 60 / 18 / 16 / 14 / 12. */
+h1 {font-size:clamp(40px,5vw,60px); font-weight:500; font-variant-numeric:normal; letter-spacing:-.04em; line-height:1; margin-left:-.045em}
+#summary {display:flex; gap:12px; margin-top:8px; font-size:18px; line-height:1.4; letter-spacing:-.01em; color:var(--muted)}
 #summary b {color:var(--ink)}
 
 /* View and period */
-.controls {display:flex; align-items:center; justify-content:space-between; gap:12px 32px; margin:56px 0 16px}
+.controls {display:flex; align-items:center; justify-content:space-between; gap:12px 32px; margin:28px 0 12px}
 #views {display:flex; gap:4px; margin-left:-14px}
 #views button {height:36px; padding:0 14px; border-radius:18px; color:var(--muted); transition:background-color .15s,color .15s}
 #views button:hover {color:var(--ink)}
@@ -208,10 +208,13 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   .year .row {grid-template-columns:minmax(0,1fr) 54% 80px 108px}
 }
 @media (max-width:760px) {
-  main {width:calc(100% - 40px); padding:44px 0 32px}
+  main {width:calc(100% - 40px); padding:28px 0 32px}
   :root {--pad:14px}
-  #summary {margin-top:16px; font-size:17px}
-  .controls {flex-wrap:wrap; margin:36px 0 12px}
+  .year .row {grid-template-columns:158px minmax(0,1fr) 60px 86px}
+}
+@media (max-width:600px) {
+  #summary {font-size:17px}
+  .controls {flex-wrap:wrap; margin:24px 0 12px}
   .period {width:100%}
   h2 {margin-right:auto}
   #calendar {padding-block:12px}
@@ -249,5 +252,96 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   .year i {display:inline}
   #restore-bar {flex-direction:column; align-items:flex-start}
   #restore-bar .actions {margin-left:-2px}
+}
+
+/* Embedded in Notion: one toolbar line, then the grid. The page itself is the sheet. */
+.embedded {--page:var(--sheet); --pad:0px}
+.embedded main {position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 24px; width:auto; padding:8px 16px 12px}
+.embedded main > :not(.today,.controls) {grid-column:1/-1}
+.embedded .today {display:flex; align-items:baseline; gap:12px; white-space:nowrap}
+.embedded h1 {margin:0; font-size:18px; line-height:32px; letter-spacing:-.015em}
+.embedded #summary {gap:8px; margin:0; font-size:14px; letter-spacing:0}
+.embedded #summary b {font-weight:400; color:inherit}
+.embedded .controls {flex-wrap:nowrap; gap:12px; margin:0; font-size:14px}
+.embedded #views {gap:2px; margin:0}
+.embedded #views button,.embedded #today {height:32px; padding:0 11px}
+.embedded .period {width:auto; margin-right:-6px; white-space:nowrap}
+.embedded #today {margin-right:6px}
+.embedded h2 {margin-right:6px; font-size:14px}
+.embedded .step {width:32px; height:32px}
+.embedded #calendar {padding:0; border-radius:0; box-shadow:none}
+.embedded .item,.embedded .add {margin-inline:-10px; padding-inline:10px; border-radius:12px}
+.embedded .row,.embedded .add {min-height:44px}
+.embedded .name {gap:10px; min-height:36px; font-size:14px}
+.embedded button.name {padding-right:8px}
+.embedded .add {gap:10px; font-size:14px}
+.embedded .tail {font-size:13px}
+.embedded .head .tail {font-size:12px}
+.embedded input {height:36px}
+.embedded .week {--cell:minmax(0,1fr); --dot:26px}
+.embedded .head .days > span {flex-direction:row; justify-content:center; gap:4px; padding:4px 0}
+.embedded .days b {width:26px; height:26px; font-size:14px}
+.embedded .head .tail {align-self:center; padding:0}
+.embedded .head,.embedded .year .head {min-height:36px}
+.embedded .editor {min-height:44px; padding-bottom:8px}
+.embedded .month {--dot:14px}
+.embedded .month .row,.embedded .month .add {min-height:40px}
+.embedded .legend {padding-top:8px}
+.embedded .block {padding:4px 0 6px}
+.embedded .dates b {height:22px; width:22px; font-size:13px}
+.embedded .lane {height:20px}
+.embedded footer {margin-top:0; font-size:12px}
+.embedded .data button {height:32px}
+.embedded #restore-bar {padding:10px 14px; border-radius:12px; background:var(--well); box-shadow:none; font-size:14px}
+.embedded #warning {margin:0; padding:8px 14px; font-size:14px}
+.embedded #toast:not(:empty) {bottom:12px}
+@media (min-width:601px) {
+  .embedded .week .row {grid-template-columns:max(22%,136px) minmax(0,1fr) 64px}
+  .embedded .month {grid-template-columns:minmax(190px,24%) minmax(0,1fr); gap:24px}
+}
+@media (min-width:761px) {
+  .embedded .year .row {grid-template-columns:minmax(0,1fr) 58% 64px 92px}
+}
+@media (min-width:601px) and (max-width:1100px) {
+  .embedded .month .swatches,.embedded .month .icons {width:100%; margin:0 -5px}
+  .embedded .month .swatches button,.embedded .month .icons button {flex:1; width:auto; min-width:0; height:30px; border-radius:15px}
+}
+@media (max-width:760px) {
+  .embedded main {column-gap:10px}
+  .embedded .controls {gap:4px; font-size:13px}
+  .embedded h2,.embedded #today,.embedded #summary {font-size:13px}
+  .embedded #views button,.embedded #today {padding:0 9px}
+  .embedded #today,.embedded h2 {margin-right:2px}
+  .embedded #summary b {display:none}
+  .embedded .editor {flex-wrap:wrap}
+  .embedded .year .row {grid-template-columns:136px minmax(0,1fr) 60px 86px}
+  /* Away from today, the way back takes the place of today's summary. */
+  .embedded main:has(#today:not([hidden])) #summary {display:none}
+}
+@media (max-width:600px) {
+  /* Phone: date and view on the first line, period and today's count on the second. */
+  .embedded main {padding:4px 14px 12px}
+  .embedded #warning {grid-row:1}
+  .embedded .today h1 {grid-row:2}
+  .embedded .today,.embedded .controls {display:contents}
+  .embedded #views {grid-area:2/2; justify-self:end; margin-right:-9px; font-size:13px}
+  .embedded .period {grid-area:3/1/auto/-1}
+  .embedded h2 {margin-right:auto}
+  .embedded #summary {grid-area:3/1/auto/-1; justify-self:end; margin-right:70px}
+  .embedded #calendar {grid-row:4}
+  .embedded footer {grid-row:5}
+  /* Two habits to a line in the key, so the calendar starts sooner. */
+  .embedded .month {grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px}
+  .embedded .month > :last-child,.embedded .month .add,.embedded .month .editing {grid-column:1/-1}
+  .embedded .month > :last-child {margin-top:0}
+  .embedded .month .row {min-height:36px}
+  .embedded .month .tail {display:none}
+  .embedded .lane {height:24px}
+  .embedded .year .row {grid-template-columns:136px minmax(0,1fr)}
+  .embedded .week .row {min-height:0; padding:4px 0}
+  .embedded .week .head {padding:0}
+  .embedded .head .days > span {flex-direction:column; gap:0}
+  .embedded .week .row:not(.head) .days {height:36px}
+  .embedded input {font-size:16px}
 }
 @media (prefers-reduced-motion:reduce) {*,*::before,*::after {transition:none!important; animation:none!important}}

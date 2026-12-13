@@ -6,9 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; font-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#F4F5F6">
   <title>Habits</title>
-  <!-- Bump ?v= whenever style.css or app.js change, so an open tab never mixes old and new files. -->
-  <link rel="stylesheet" href="style.css?v=9">
-  <script defer src="app.js?v=9"></script>
+  <!-- Bump ?v= whenever style.css, embed.js or app.js change, so an open tab never mixes old and new files. -->
+  <script src="embed.js?v=10"></script>
+  <link rel="stylesheet" href="style.css?v=10">
+  <script defer src="app.js?v=10"></script>
 </head>
 <body>
   <main>
@@ -20,15 +21,15 @@
 
     <nav class="controls" aria-label="Calendar">
       <div id="views" role="group" aria-label="View">
-        <button data-view="week" aria-pressed="true">Week</button>
-        <button data-view="month" aria-pressed="false">Month</button>
+        <button data-view="week" aria-pressed="false">Week</button>
+        <button data-view="month" aria-pressed="true">Month</button>
         <button data-view="year" aria-pressed="false">Year</button>
       </div>
       <div class="period">
         <button id="today" hidden>Back to today</button>
         <h2 id="period" aria-live="polite"></h2>
-        <button id="prev" class="step" aria-label="Previous week"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
-        <button id="next" class="step" aria-label="Next week"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
+        <button id="prev" class="step" aria-label="Previous month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
+        <button id="next" class="step" aria-label="Next month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
       </div>
     </nav>
 

@@ -46,7 +46,7 @@ const starter = ['Go for a walk','Read','Drink water','Meditate'].map((name, i) 
 }));
 let today = dayOffset(new Date(), 0);
 let cursor = today;
-let view = 'week';
+let view = 'month';
 let editing;             // id of the habit whose settings are open
 let confirmingDelete = false;
 let pendingRestore;      // habits from a backup file, waiting for confirmation

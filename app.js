@@ -465,6 +465,16 @@ $('#file').onchange = async event => {
   let data, focus;
   try {
     const text = await file.text();
+    // A Focus history export: hand it to the Focus tab's import, which merges rather than replaces.
+    if (Array.isArray(JSON.parse(text).log)) {
+      const files = new DataTransfer();
+      files.items.add(file);
+      $('#importFile').files = files.files;
+      $('#apps [data-app=focus]').click();
+      $('#panels [data-panel=history]').click();
+      $('#importFile').dispatchEvent(new Event('change'));
+      return;
+    }
     data = decode(text);
     focus = decodeFocus(text);
   } catch {

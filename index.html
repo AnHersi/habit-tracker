@@ -3,37 +3,246 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; font-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; font-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#F4F5F6">
   <title>Habits</title>
-  <!-- Bump ?v= whenever style.css, embed.js or app.js change, so an open tab never mixes old and new files. -->
-  <script src="embed.js?v=10"></script>
-  <link rel="stylesheet" href="style.css?v=10">
-  <script defer src="app.js?v=10"></script>
+  <link rel="icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Bump ?v= whenever a file below changes, so an open tab never mixes old and new files. -->
+  <script src="embed.js?v=22"></script>
+  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="focus.css?v=22">
+  <script defer src="app.js?v=22"></script>
+  <script defer src="focus.js?v=22"></script>
 </head>
-<body>
+<body data-fview="idle" data-mode="work">
   <main>
-    <p id="warning" role="alert" hidden></p>
-    <header class="today" aria-live="polite">
-      <h1><time id="date"></time></h1>
-      <p id="summary"></p>
-    </header>
-
-    <nav class="controls" aria-label="Calendar">
-      <div id="views" role="group" aria-label="View">
-        <button data-view="week" aria-pressed="false">Week</button>
-        <button data-view="month" aria-pressed="true">Month</button>
-        <button data-view="year" aria-pressed="false">Year</button>
-      </div>
-      <div class="period">
-        <button id="today" hidden>Back to today</button>
-        <h2 id="period" aria-live="polite"></h2>
-        <button id="prev" class="step" aria-label="Previous month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
-        <button id="next" class="step" aria-label="Next month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
-      </div>
+    <nav id="apps" aria-label="App">
+      <button data-app="habits" aria-pressed="true">Habits</button>
+      <button data-app="focus" aria-pressed="false">Focus</button>
     </nav>
+    <p id="warning" role="alert" hidden></p>
 
-    <section id="calendar" aria-labelledby="period"></section>
+    <div id="habits">
+      <header class="today" aria-live="polite">
+        <h1><time id="date"></time></h1>
+        <p id="summary"></p>
+      </header>
+      <div id="checkin" role="group" aria-label="Done today"></div>
+
+      <nav class="controls" aria-label="Calendar">
+        <div id="views" role="group" aria-label="View">
+          <button data-view="week" aria-pressed="false">Week</button>
+          <button data-view="month" aria-pressed="true">Month</button>
+          <button data-view="year" aria-pressed="false">Year</button>
+        </div>
+        <div class="period">
+          <button id="today" hidden>Back to today</button>
+          <h2 id="period" aria-live="polite"></h2>
+          <button id="prev" class="step" aria-label="Previous month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
+          <button id="next" class="step" aria-label="Next month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
+        </div>
+      </nav>
+
+      <section id="calendar" aria-labelledby="period"></section>
+    </div>
+
+    <section id="focus" aria-label="Focus" hidden>
+      <nav class="controls f-nav" aria-label="Focus pages">
+        <div id="panels" role="group" aria-label="Page">
+          <button data-panel="timer" aria-pressed="true">Timer</button>
+          <button data-panel="history" aria-pressed="false">History</button>
+          <button data-panel="thoughts" aria-pressed="false">Thoughts</button>
+          <button data-panel="settings" aria-pressed="false">Settings</button>
+        </div>
+        <button class="f-keys" id="keysBtn" title="Keyboard shortcuts (?)"><kbd>?</kbd> Shortcuts</button>
+      </nav>
+
+      <div class="f-sheet">
+        <div class="f-panel" data-for="timer">
+          <div class="status" id="status"></div>
+          <div class="f-stage">
+            <div class="task">
+              <input id="task" list="recent" placeholder="What are you working on?" autocomplete="off" maxlength="120" aria-label="Task">
+              <datalist id="recent"></datalist>
+              <p id="taskLabel" hidden></p>
+            </div>
+            <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Session length" aria-valuemin="1" aria-valuemax="240">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <g transform="rotate(-90 100 100)">
+                  <g id="ticks"></g>
+                  <circle id="track" cx="100" cy="100" r="84"/>
+                  <circle id="arc" cx="100" cy="100" r="84" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+                  <circle id="knob" cx="100" cy="16"/>
+                </g>
+              </svg>
+              <div class="face">
+                <div id="time" title="Click to type a length"></div>
+                <input id="timeEdit" type="number" min="1" max="240" inputmode="numeric" aria-label="Minutes" hidden>
+                <div id="sub"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="f-controls">
+            <div id="idleCtl" class="f-chrome">
+              <div class="f-row f-presets" role="group" aria-label="Length">
+                <button class="chip" data-m="30">30 min</button>
+                <button class="chip" data-m="45">45 min</button>
+                <button class="chip" data-m="60">60 min</button>
+              </div>
+              <div class="f-row">
+                <button class="primary big" id="startBtn" title="Space">Start</button>
+              </div>
+              <div class="f-row">
+                <button class="ghost" id="flowBtn" title="F">Count up instead</button>
+                <button class="ghost" id="idleBreak" title="B">Break</button>
+              </div>
+            </div>
+            <div id="runCtl" class="f-chrome">
+              <div class="f-row">
+                <button class="primary big" id="pauseBtn" title="Space">Pause</button>
+              </div>
+              <div class="f-row">
+                <button class="ghost sq" id="lessBtn" aria-label="Less time" title="↓">−</button>
+                <button class="ghost sq" id="moreBtn" aria-label="More time" title="↑">+</button>
+                <button class="ghost" id="notesBtn" title="N">Park a thought</button>
+                <button class="ghost" id="skipAhead" title="→"></button>
+                <button class="ghost" id="stopBtn" title="Esc">Stop</button>
+              </div>
+            </div>
+            <div id="review">
+              <p id="revNote" class="note"></p>
+              <button class="link small" id="revThoughts"></button>
+              <p class="f-ask">How focused were you?</p>
+              <div class="rate"><span class="scale" aria-hidden="true">scattered</span>
+                <button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><span class="scale" aria-hidden="true">deep</span>
+              </div>
+              <div class="f-row">
+                <div class="stepper">
+                  <button class="ghost sq" id="brkLess" aria-label="Shorter break" title="↓">−</button>
+                  <button class="primary big" id="breakBtn" title="B"></button>
+                  <button class="ghost sq" id="brkMore" aria-label="Longer break" title="↑">+</button>
+                </div>
+              </div>
+              <div class="f-row"><button class="ghost" id="skipBtn" title="S">Skip break</button></div>
+            </div>
+            <p class="note" id="undoBar"><span id="undoMsg"></span> <button class="link" id="undoBtn" title="U or Ctrl+Z">Undo</button></p>
+            <p class="note" id="hint">Click anywhere to turn on the alarm sound.</p>
+            <p class="note f-chrome" id="warn">Notifications are blocked, so alarms are sound-only. <button class="link" id="warnBtn">Fix this in Settings</button></p>
+          </div>
+        </div>
+
+        <div class="f-panel" data-for="history" hidden>
+          <div id="hist"></div>
+          <div class="dlg-foot">
+            <button class="ghost" id="exportBtn">Export focus history</button>
+            <button class="ghost" id="importBtn">Import focus history</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+            <p class="note" id="importMsg"></p>
+          </div>
+        </div>
+
+        <div class="f-panel f-narrow" data-for="thoughts" hidden>
+          <div id="thoughts"></div>
+        </div>
+
+        <div class="f-panel" data-for="settings" hidden>
+          <div class="f-groups">
+            <div class="f-group">
+              <h3>Breaks</h3>
+              <div class="setting">
+                <label for="short">Short break</label>
+                <span><input class="num" type="number" id="short" data-set="short" min="1" max="60"><span class="unit">min</span></span>
+                <label class="check help"><input type="checkbox" data-set="scale"> Scale with the session instead: 1 minute of break per 5 of work</label>
+              </div>
+              <div class="setting">
+                <label for="long">Long break</label>
+                <span><input class="num" type="number" id="long" data-set="long" min="1" max="120"><span class="unit">min</span></span>
+              </div>
+              <div class="setting">
+                <label for="every">Long break after</label>
+                <span><input class="num" type="number" id="every" data-set="every" min="0" max="12"><span class="unit">sessions</span></span>
+                <p class="note help">Counts today's sessions since your last long break. Set to 0 to only take short breaks.</p>
+              </div>
+            </div>
+            <div class="f-group">
+              <h3>Focus</h3>
+              <div class="setting">
+                <label for="goal">Default daily goal</label>
+                <span><input class="num" type="number" id="goal" data-set="goal" min="0" max="16" step="0.5"><span class="unit">hours</span></span>
+                <p class="note help">Used on days you don't set your own. To change just today's goal, click it on the Timer page. Set to 0 for no default.</p>
+              </div>
+              <div class="setting">
+                <label class="check"><input type="checkbox" data-set="awake"> Keep the screen awake during sessions</label>
+              </div>
+            </div>
+            <div class="f-group">
+              <h3>Alarm</h3>
+              <div class="setting">
+                <label for="snd">Alarm sound</label>
+                <select id="snd"><option value="chime">Chime</option><option value="bell">Bell</option><option value="soft">Soft</option></select>
+              </div>
+              <div class="setting">
+                <label for="vol">Alarm volume</label>
+                <input type="range" id="vol" min="0.05" max="1" step="0.05">
+              </div>
+              <div class="setting">
+                <span>Notifications</span>
+                <span class="state" id="notifState"></span>
+                <button class="ghost help" id="notifBtn">Allow notifications</button>
+                <p class="note help" id="notifHelp">To allow them, click the icon at the left of the address bar, open the site's permissions, set Notifications to Allow, then reload this page.</p>
+              </div>
+              <div class="setting">
+                <span>Check that alarms reach you</span>
+                <button class="ghost" id="testBtn">Test alarm</button>
+                <p class="note help">Plays the sound and sends a notification. If the notification doesn't show, turn off Windows Do Not Disturb or add your browser to its allowed apps.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <dialog id="notesDlg" closedby="any" aria-labelledby="notesTitle">
+        <div class="dlg-head"><h2 id="notesTitle">Park a thought</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="dlg-body">
+          <p class="note left">Write down whatever is pulling at you, then get back to work. It's saved with this session.</p>
+          <textarea id="noteTxt" aria-label="Thought"></textarea>
+          <div class="f-row left">
+            <button class="primary" id="noteSave">Save thought</button>
+            <span class="note">or press Enter</span>
+          </div>
+          <ul id="noteList"></ul>
+          <button class="link" id="allThoughts">See all parked thoughts</button>
+        </div>
+      </dialog>
+
+      <dialog id="keysDlg" closedby="any" tabindex="-1" aria-labelledby="keysTitle">
+        <div class="dlg-head"><h2 id="keysTitle">Keyboard shortcuts</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="dlg-body">
+          <dl class="keys">
+            <dt><kbd>Space</kbd></dt><dd>Start, pause or resume</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Add or remove 5 minutes, before or during a session</dd>
+            <dt><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Add or remove 1 minute (breaks always move by 1)</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Set 30, 45 or 60 minutes</dd>
+            <dt><kbd>F</kbd></dt><dd>Start counting up</dd>
+            <dt><kbd>B</kbd></dt><dd>Take a break now</dd>
+            <dt><kbd>N</kbd></dt><dd>Park a thought</dd>
+            <dt><kbd>→</kbd></dt><dd>Skip ahead: log the time so far and move to the break (or end the break)</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Stop: log the time so far and go back to the start screen</dd>
+            <dt><kbd>U</kbd> or <kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Undo a Stop, Skip or long-break reset and carry on as if it never happened</dd>
+            <dt><kbd>T</kbd> <kbd>H</kbd> <kbd>P</kbd></dt><dd>Timer, History, Thoughts</dd>
+          </dl>
+          <h3>After a session</h3>
+          <dl class="keys">
+            <dt><kbd>1</kbd> – <kbd>5</kbd></dt><dd>Rate your focus</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Make the break longer or shorter</dd>
+            <dt><kbd>B</kbd></dt><dd>Take the break</dd>
+            <dt><kbd>S</kbd></dt><dd>Skip the break</dd>
+          </dl>
+        </div>
+      </dialog>
+    </section>
 
     <footer>
       <div class="data">

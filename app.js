@@ -50,6 +50,7 @@ let view = 'month';
 let editing;             // id of the habit whose settings are open
 let confirmingDelete = false;
 let pendingRestore;      // habits from a backup file, waiting for confirmation
+let pendingFocus;        // the Focus tab's history from the same file, if it has one
 let storageError = false;
 let corrupt = false;
 
@@ -68,6 +69,23 @@ function decode(raw) {
   });
 }
 const encode = () => JSON.stringify({version:1, habits});
+// A backup file also carries the Focus tab's history and settings, which live under their own 'focus.*' keys.
+function readFocus() {
+  const focus = {};
+  for (const k of ['log', 'settings']) {
+    try { const v = JSON.parse(localStorage.getItem('focus.' + k)); if (v) focus[k] = v; } catch {}
+  }
+  return focus;
+}
+const backup = () => JSON.stringify({version:1, habits, focus:readFocus()});
+// Only sessions shaped like the Focus app's own are restored.
+function decodeFocus(raw) {
+  const focus = JSON.parse(raw).focus;
+  if (!focus || typeof focus !== 'object') return null;
+  const log = Array.isArray(focus.log) ? focus.log.filter(s => Number.isFinite(s?.start) && Number.isFinite(s?.mins)) : [];
+  const settings = focus.settings && typeof focus.settings === 'object' && !Array.isArray(focus.settings) ? focus.settings : null;
+  return {log, settings};
+}
 function warn(message) {
   $('#warning').hidden = !message;
   $('#warning').textContent = message;
@@ -129,28 +147,34 @@ function longestStreak(stamps) {
 const firstCheck = h => h.checks.reduce((a, b) => a < b ? a : b, key(today));
 
 // A day is a button. Done days that touch join into one band, drawn by the first day of the run in its row.
-function day(h, d, done) {
+// A row is a week in the week view and a whole month in the month and year views.
+// Days before `began` (the habit's first check-in) are idle, not missed.
+function day(h, d, done, began) {
   const stamp = key(d);
   const on = done.has(stamp);
   const now = stamp === key(today);
   const before = done.has(key(dayOffset(d, -1)));
   const cls = ['day'];
   if (on) cls.push('on');
-  const endsRow = day => mondayIndex(day) === 6 || (view === 'month' && day.getDate() === daysInMonth(day));
-  const startsRow = mondayIndex(d) === 0 || (view === 'month' && d.getDate() === 1);
+  const byWeek = view === 'week';
+  const endsRow = day => byWeek ? mondayIndex(day) === 6 : day.getDate() === daysInMonth(day);
+  const startsRow = byWeek ? mondayIndex(d) === 0 : d.getDate() === 1;
+  let run = 0;
   if (on && (!before || startsRow)) {
-    let run = 1, last = d;
+    let last = d;
+    run = 1;
     while (!endsRow(last) && done.has(key(dayOffset(last, 1)))) {
       run++;
       last = dayOffset(last, 1);
     }
-    cls.push('run', 'run' + run);
+    cls.push('run');
     if (before) cls.push('from');
     if (done.has(key(dayOffset(last, 1)))) cls.push('onward');
   }
   if (now) cls.push('now');
   if (now && !on && before) cls.push('open');   // yesterday is done: today would extend the chain
-  return `<button class="${cls.join(' ')}" data-id="${h.id}" data-date="${stamp}" aria-label="${escapeText(h.name)}, ${longDate(d)}"
+  if (began && stamp < began) cls.push('idle');
+  return `<button class="${cls.join(' ')}" data-id="${h.id}" data-date="${stamp}"${run ? ` data-run="${run}"` : ''} aria-label="${escapeText(h.name)}, ${longDate(d)}"
     title="${format(d, {weekday:'short', day:'numeric', month:'short'})}" aria-pressed="${on}"${d > today ? ' disabled' : ''}></button>`;
 }
 // The name is the way into a habit's settings, and turns into the name field while they are open.
@@ -179,98 +203,70 @@ function addForm() {
     <button type="submit" class="solid">Add</button>
   </form>`;
 }
-function week(start) {
-  const days = Array.from({length:7}, (_, i) => dayOffset(start, i));
-  const streaks = habits.map(streak);
-  const head = days.map(d => `<span class="${key(d) === key(today) ? 'now' : ''}"><small>${format(d, {weekday:'short'})}</small><b>${d.getDate()}</b></span>`).join('');
-  return `<div class="week"><div class="row head"><span></span><div class="days">${head}</div><span class="tail">${streaks.some(Boolean) ? 'Streak' : ''}</span></div>
-    ${habits.map((h, i) => {
+// Week and month share one layout: a row per habit, the days in a line, a figure at the end.
+function timeline(days, weekday, tailHead, tail) {
+  const head = days.map(d => {
+    const cls = [key(d) === key(today) ? 'now' : d > today ? 'later' : mondayIndex(d) > 4 ? 'weekend' : '',
+      d.getDate() === 1 || mondayIndex(d) === 0 ? 'mark' : ''].join(' ').trim();
+    return `<span class="${cls}"><small>${format(d, {weekday})}</small><b>${d.getDate()}</b></span>`;
+  }).join('');
+  return `<div class="row head"><span></span><div class="days">${head}</div><span class="tail">${tailHead}</span></div>
+    ${habits.map(h => {
       const done = new Set(h.checks);
       return `<div class="${itemClass(h)}" data-colour="${h.colour}"><div class="row">${habitName(h)}
         <div class="days">${days.map(d => day(h, d, done)).join('')}</div>
-        <span class="tail">${streaks[i] ? `<b>${streaks[i]}</b> ${streaks[i] === 1 ? 'day' : 'days'}` : ''}</span></div>${editor(h)}</div>`;
-    }).join('')}${addForm()}</div>`;
+        <span class="tail">${tail(h)}</span></div>${editor(h)}</div>`;
+    }).join('')}${addForm()}`;
 }
-// One calendar for every habit: each week is a small week view, with a lane per habit.
+const dayCount = n => n ? `<b>${n}</b> ${n === 1 ? 'day' : 'days'}` : '';
+function week(start) {
+  const streaks = new Map(habits.map(h => [h, streak(h)]));
+  return `<div class="week">${timeline(Array.from({length:7}, (_, i) => dayOffset(start, i)), 'short',
+    [...streaks.values()].some(Boolean) ? 'Streak' : '', h => dayCount(streaks.get(h)))}</div>`;
+}
+// The month is the week view stretched to every day of the month, so a chain reads unbroken from the 1st to the 31st.
 function month(first) {
-  const length = daysInMonth(first);
-  const lead = mondayIndex(first);
   const prefix = key(first).slice(0, 7);
-  const sets = habits.map(h => new Set(h.checks));
-  const weeks = Array.from({length:Math.ceil((lead + length) / 7)}, (_, w) =>
-    Array.from({length:7}, (_, i) => {
-      const n = w * 7 + i - lead;
-      return n >= 0 && n < length ? dayOffset(first, n) : null;
-    }));
-  const legend = habits.map(h => {
-    const count = h.checks.filter(s => s.startsWith(prefix)).length;
-    return `<div class="${itemClass(h)}" data-colour="${h.colour}"><div class="row">${habitName(h)}
-      <span class="tail">${count ? `<b>${count}</b> ${count === 1 ? 'day' : 'days'}` : ''}</span></div>${editor(h)}</div>`;
-  }).join('');
-  // Weeks that have not started yet are a single row of dates.
-  const started = days => days.some(d => d && d <= today);
-  const calendar = weeks.map(days => `<div class="block"><div class="days dates">${days.map(d =>
-      d ? `<span class="${key(d) === key(today) ? 'now' : d > today ? 'later' : ''}"><b>${d.getDate()}</b></span>` : '<span></span>').join('')}</div>
-    ${!started(days) ? '' : habits.map((h, i) => `<div class="days lane${editing && editing !== h.id ? ' dim' : ''}" data-lane="${h.id}" data-colour="${h.colour}">${days.map(d =>
-      d ? day(h, d, sets[i]) : '<span></span>').join('')}</div>`).join('')}</div>`).join('');
-  return `<div class="month"><div class="legend">${legend}${addForm()}</div>
-    <div><div class="days weekdays" aria-hidden="true">${weeks[1].map(d => `<span>${format(d, {weekday:'short'})}</span>`).join('')}</div>${calendar}</div></div>`;
+  return `<div class="month">${timeline(Array.from({length:daysInMonth(first)}, (_, i) => dayOffset(first, i)), 'narrow',
+    'This month', h => dayCount(h.checks.filter(s => s.startsWith(prefix)).length))}</div>`;
 }
-// The year uses the week view's marks at a larger scale: one mark per week, sized by the days done,
-// and perfect weeks join into a band. Before a habit's first check-in and after today there is only a thin line.
-function yearWeeks(first) {
-  const year = first.getFullYear();
-  const weeks = [];
-  for (let d = dayOffset(first, -mondayIndex(first)); d.getFullYear() <= year; d = dayOffset(d, 7)) {
-    weeks.push({start:d, days:Array.from({length:7}, (_, i) => dayOffset(d, i)).filter(day => day.getFullYear() === year)});
-  }
-  const july = weeks.findIndex(w => w.days.some(d => d.getMonth() === 6));
-  return [weeks.slice(0, july), weeks.slice(july)];
-}
-function strip(h, weeks, done, began) {
-  const marks = weeks.map(({start, days}) => {
-    const count = days.filter(d => done.has(key(d))).length;
-    return {start, count, now:days.some(d => key(d) === key(today)), full:count === days.length, idle:key(days.at(-1)) < began || days[0] > today};
-  });
-  let shapes = '', line = '';
-  marks.forEach(({count, full, idle, now}, i) => {
-    const x = i * 10;
-    if (idle && !count) line += `M${x} 10h10`;
-    else if (full && !marks[i - 1]?.full) {
-      let run = 1;
-      while (marks[i + run]?.full) run++;
-      shapes += `<rect x="${x + 1}" y="6" width="${run * 10 - 2}" height="8" rx="4"/>`;
-    } else if (!full) {
-      // The current week is a ring, like today in the week view, with its dot growing inside.
-      if (now) shapes += `<circle class="now" cx="${x + 5}" cy="10" r="3.6"/>`;
-      if (count || !now) shapes += `<circle${count ? '' : ' class="missed"'} cx="${x + 5}" cy="10" r="${count ? ((now ? 1.1 : 2) + count * (now ? 1.1 : 2) / 7).toFixed(2) : .9}"/>`;
-    }
-  });
-  const targets = marks.map(({start, count}, i) => `<rect class="target" data-week="${key(start)}" x="${i * 10}" width="10" height="20"><title>${weekLabel(start)}: ${plural(count, 'day')} done</title></rect>`).join('');
-  return `<svg viewBox="0 0 ${weeks.length * 10} 20" aria-hidden="true"><path d="${line}"/>${shapes}${targets}</svg>`;
-}
+// The year is a card per habit: each month is a line of days, so the whole year's chains fit in one glance.
 function year(first) {
-  const halves = yearWeeks(first);
-  const labels = weeks => `<div class="months" data-weeks="${weeks.length}">${weeks.map(({days}, i) => {
-    const start = days.find(d => d.getDate() === 1);
-    if (!start) return '';
-    const current = key(start).slice(0, 7) === key(today).slice(0, 7);
-    return `<button${current ? ' class="now"' : ''} data-month="${start.getMonth()}" data-column="${i + 1}" aria-label="Open ${monthName(start)}">${format(start, {month:'short'}).slice(0, 3)}</button>`;
-  }).join('')}</div>`;
-  return `<div class="year"><div class="row head"><small>Each dot is a week</small><div class="strips">${halves.map(labels).join('')}</div><span class="tail">Days done</span><span class="tail">Longest streak</span></div>
-    ${habits.map(h => {
-      const done = new Set(h.checks);
-      const stamps = h.checks.filter(s => s.startsWith(first.getFullYear() + '-'));
-      return `<div class="${itemClass(h)}" data-colour="${h.colour}"><div class="row">${habitName(h)}
-        <div class="strips">${halves.map(weeks => `<div data-weeks="${weeks.length}">${labels(weeks)}${strip(h, weeks, done, firstCheck(h))}</div>`).join('')}</div>
-        <span class="tail"><b>${stamps.length}</b><i> ${stamps.length === 1 ? 'day' : 'days'} done</i></span><span class="tail"><i>Longest streak </i><b>${longestStreak(stamps)}</b></span></div>${editor(h)}</div>`;
-    }).join('')}${addForm()}</div>`;
+  const y = first.getFullYear();
+  const numbers = Array.from({length:31}, (_, i) => `<span>${[1, 10, 20, 31].includes(i + 1) ? i + 1 : ''}</span>`).join('');
+  return `<div class="year">${habits.map(h => {
+    const done = new Set(h.checks);
+    const began = firstCheck(h);
+    const stamps = h.checks.filter(s => s.startsWith(y + '-'));
+    const months = Array.from({length:12}, (_, m) => {
+      const start = date(y, m, 1);
+      const current = y === today.getFullYear() && m === today.getMonth();
+      const cells = Array.from({length:31}, (_, i) => i < daysInMonth(start) ? day(h, dayOffset(start, i), done, began) : '<span></span>').join('');
+      return `<button class="month-label${current ? ' now' : ''}" data-month="${m}" aria-label="Open ${monthName(start)}">${format(start, {month:'short'}).slice(0, 3)}</button><div class="days">${cells}</div>`;
+    }).join('');
+    const longest = longestStreak(stamps);
+    return `<div class="${itemClass(h)}" data-colour="${h.colour}"><div class="row">${habitName(h)}
+      <span class="tail">${stamps.length ? `${dayCount(stamps.length)}${longest > 1 ? ` · best run <b>${longest}</b>` : ''}` : 'Nothing yet'}</span></div>
+      ${editor(h)}<div class="grid"><span></span><div class="days numbers" aria-hidden="true">${numbers}</div>${months}</div></div>`;
+  }).join('')}${addForm()}</div>`;
 }
 function empty() {
   return `<div class="empty"><p>Name one thing you want to do every day. Each day you do it joins the chain.</p>${addForm()}</div>`;
 }
 
+// A week after the last export (or with none yet), the export button asks for a backup.
+const exportKey = 'daymark.lastExport';
+function backupReminder() {
+  let last = null;
+  try { last = localStorage.getItem(exportKey); } catch {}
+  const age = last && Math.round((today - new Date(last + 'T12:00:00')) / 864e5);
+  const due = (habits.some(h => h.checks.length) || !!readFocus().log?.length) && (!last || age >= 7);
+  $('#export').classList.toggle('due', due);
+  $('#stored').textContent = !due ? 'Saved in this browser only'
+    : last ? `Last backup ${plural(age, 'day')} ago` : 'Saved in this browser only, no backup yet';
+}
 function render() {
+  backupReminder();
   const count = habits.filter(h => h.checks.includes(key(today))).length;
   $('#date').textContent = format(today, {day:'numeric', month:'long'});
   $('#date').dateTime = key(today);
@@ -288,12 +284,12 @@ function render() {
   $('#next').ariaLabel = 'Next ' + view;
   $('#prev').disabled = cursor.getFullYear() <= 1001;
   $('#next').disabled = cursor.getFullYear() >= 9998;
+  $('#checkin').innerHTML = habits.map(h => `<button data-colour="${h.colour}" data-check="${h.id}" aria-pressed="${h.checks.includes(key(today))}">${icon(h.icon)}<span>${escapeText(h.name)}</span></button>`).join('');
   const calendar = $('#calendar');
   calendar.dataset.view = view;
   calendar.innerHTML = !habits.length ? empty() : view === 'week' ? week(start) : view === 'month' ? month(first) : year(date(cursor.getFullYear(), 0, 1));
   // Set here because the page's security policy blocks inline style attributes.
-  calendar.querySelectorAll('[data-weeks]').forEach(half => half.style.setProperty('--weeks', half.dataset.weeks));
-  calendar.querySelectorAll('[data-column]').forEach(label => label.style.gridColumnStart = label.dataset.column);
+  calendar.querySelectorAll('[data-run]').forEach(band => band.style.setProperty('--run', band.dataset.run));
 }
 
 // Navigation
@@ -329,28 +325,35 @@ function closeEditor() {
   render();
   focusOn(`[data-edit="${id}"]`);
 }
+// Ticks a day on or off and redraws; says whether it was ticked on.
+function toggle(id, stamp) {
+  const habit = habitById(id);
+  const index = habit.checks.indexOf(stamp);
+  if (index < 0) habit.checks.push(stamp);
+  else habit.checks.splice(index, 1);
+  save();
+  render();
+  return index < 0;
+}
+// Today's check-ins: one tap per habit, whichever view is open.
+$('#checkin').onclick = event => {
+  const id = event.target.closest('[data-check]')?.dataset.check;
+  if (!id) return;
+  const added = toggle(id, key(today));
+  const chip = $(`[data-check="${id}"]`);
+  chip.focus({preventScroll:true});
+  if (added) chip.classList.add('pop');
+};
 $('#calendar').onclick = event => {
-  const target = event.target.closest('[data-week]');
-  if (target) {
-    cursor = new Date(target.dataset.week + 'T12:00:00');
-    view = 'week';
-    render();
-    return;
-  }
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
   const h = habitById(editing);
   if (data.id) {
-    const habit = habitById(data.id);
-    const index = habit.checks.indexOf(data.date);
-    if (index < 0) habit.checks.push(data.date);
-    else habit.checks.splice(index, 1);
-    save();
-    render();
+    const added = toggle(data.id, data.date);
     const cell = $(`[data-id="${data.id}"][data-date="${data.date}"]`);
     cell.focus({preventScroll:true});
-    if (index < 0) cell.classList.add('pop');
+    if (added) cell.classList.add('pop');
   } else if (data.edit) {
     editing = data.edit;
     confirmingDelete = false;
@@ -411,15 +414,6 @@ $('#calendar').addEventListener('keydown', event => {
   if (!editing || !event.target.closest('.editing')) return;
   if (event.key === 'Escape' || (event.key === 'Enter' && event.target.id === 'edit-name')) closeEditor();
 });
-// Pointing at a habit in the month view brings its lane forward.
-function spotlight(event) {
-  if (view !== 'month' || editing) return;
-  const id = event.target.closest('.legend [data-edit]')?.dataset.edit;
-  document.querySelectorAll('.lane').forEach(lane => lane.classList.toggle('dim', !!id && lane.dataset.lane !== id));
-}
-$('#calendar').addEventListener('pointerover', spotlight);
-$('#calendar').addEventListener('focusin', spotlight);
-$('#calendar').addEventListener('pointerleave', spotlight);
 $('#calendar').onsubmit = event => {
   event.preventDefault();
   const input = $('#new-name');
@@ -440,16 +434,25 @@ $('#calendar').onsubmit = event => {
 };
 
 // Backup and restore, inline in the footer.
-$('#export').onclick = () => {
+function exportBackup(auto) {
   const name = 'habits-' + key(today) + '.json';
-  const url = URL.createObjectURL(new Blob([encode()], {type:'application/json'}));
+  const url = URL.createObjectURL(new Blob([backup()], {type:'application/json'}));
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
-  toast('Backup exported as ' + name);
-};
+  try { localStorage.setItem(exportKey, key(today)); } catch {}
+  backupReminder();
+  toast((auto ? 'Weekly backup saved to Downloads as ' : 'Backup exported as ') + name);
+}
+$('#export').onclick = () => exportBackup(false);
+// When a backup is due, save one to Downloads without asking. Browsers block downloads from a page
+// embedded in another site (Notion), so there the export button's reminder is the fallback.
+// ponytail: Downloads is the only place a page may write unasked; a synced store would survive a lost device.
+function autoBackup() {
+  if (window.self === window.top && !storageError && $('#export').classList.contains('due')) exportBackup(true);
+}
 $('#restore').onclick = () => $('#file').click();
 function restoreBar(html) {
   $('#restore-bar').hidden = !html;
@@ -459,9 +462,11 @@ $('#file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
   event.target.value = '';
-  let data;
+  let data, focus;
   try {
-    data = decode(await file.text());
+    const text = await file.text();
+    data = decode(text);
+    focus = decodeFocus(text);
   } catch {
     pendingRestore = undefined;
     restoreBar(`<p>${escapeText(file.name)} is not a habits backup, so nothing was changed.</p>
@@ -470,9 +475,11 @@ $('#file').onchange = async event => {
     return;
   }
   pendingRestore = data;
+  pendingFocus = focus;
   const checks = data.reduce((sum, h) => sum + h.checks.length, 0);
-  restoreBar(`<p><b>${escapeText(file.name)}</b> has ${plural(data.length, 'habit')} and ${plural(checks, 'check-in')}.
-    Restoring replaces the ${plural(habits.length, 'habit')} here.</p>
+  restoreBar(`<p><b>${escapeText(file.name)}</b> has ${plural(data.length, 'habit')} and ${plural(checks, 'check-in')}${
+    focus ? ` and ${plural(focus.log.length, 'focus session')}` : ''}.
+    Restoring replaces the ${plural(habits.length, 'habit')}${focus ? ' and the focus history' : ''} here.</p>
     <div class="actions"><button class="solid" data-replace>Replace my habits</button><button class="plain" data-dismiss>Cancel</button></div>`);
   focusOn('#restore-bar [data-replace]');
 };
@@ -486,8 +493,17 @@ $('#restore-bar').onclick = event => {
     editing = undefined;
     render();
     toast(storageError ? 'Backup loaded for this session only' : 'Backup restored');
+    // Focus keeps its state in memory, so it picks up the restored history on a reload.
+    if (pendingFocus && !storageError) {
+      try {
+        localStorage.setItem('focus.log', JSON.stringify(pendingFocus.log));
+        if (pendingFocus.settings) localStorage.setItem('focus.settings', JSON.stringify(pendingFocus.settings));
+        location.reload();
+      } catch {}
+    }
   }
   pendingRestore = undefined;
+  pendingFocus = undefined;
   restoreBar('');
   focusOn('#restore');
 };
@@ -498,6 +514,7 @@ function refreshDate() {
   if (key(cursor) === key(today)) cursor = now;
   today = now;
   render();
+  autoBackup();
 }
 window.addEventListener('focus', refreshDate);
 setInterval(refreshDate, 60000);
@@ -508,3 +525,4 @@ window.addEventListener('storage', event => {
   render();
 });
 render();
+autoBackup();

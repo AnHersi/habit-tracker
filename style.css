@@ -57,6 +57,16 @@ h1 {font-size:clamp(40px,5vw,60px); font-weight:500; font-variant-numeric:normal
 #summary {display:flex; gap:12px; margin-top:8px; font-size:18px; line-height:1.4; letter-spacing:-.01em; color:var(--muted)}
 #summary b {color:var(--ink)}
 
+/* Today's check-ins: a done habit fills with its colour, like a done day */
+#checkin {display:flex; flex-wrap:wrap; gap:8px; margin-top:20px}
+#checkin:empty {display:none}
+#checkin button {display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 18px 0 14px; border-radius:22px; background:var(--sheet); font-weight:500; box-shadow:0 0 0 1px rgb(23 24 28 / .08),0 1px 2px rgb(23 24 28 / .04); transition:background-color .15s,color .15s,box-shadow .15s}
+#checkin button:hover {background:var(--tint); box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+#checkin [aria-pressed=true] {background:var(--c); color:#fff; box-shadow:none}
+#checkin [aria-pressed=true]:hover {background:color-mix(in srgb,var(--c) 85%,#000)}
+#checkin [aria-pressed=true] .glyph {stroke:#fff}
+#checkin .pop {animation:grow .2s cubic-bezier(.2,.8,.3,1)}
+
 /* View and period */
 .controls {display:flex; align-items:center; justify-content:space-between; gap:12px 32px; margin:28px 0 12px}
 #views {display:flex; gap:4px; margin-left:-14px}
@@ -113,7 +123,6 @@ input[aria-invalid] {box-shadow:inset 0 0 0 1.5px var(--red)}
 .day.on:hover:enabled::before {background:color-mix(in srgb,var(--c) 82%,#000)}
 .day::after {pointer-events:none; top:50%; height:var(--dot); margin-top:calc(var(--dot) / -2)}
 .day.run::after {--end:calc(50% - var(--dot) / 2); left:var(--end); right:calc(var(--end) - 100% * (var(--run) - 1)); border-radius:calc(var(--dot) / 2); background:var(--c)}
-.run1 {--run:1} .run2 {--run:2} .run3 {--run:3} .run4 {--run:4} .run5 {--run:5} .run6 {--run:6} .run7 {--run:7}
 /* Every band ends on the same line. Round means the chain ended there, square means it carries on in the next row. */
 .day.from::after {border-top-left-radius:3px; border-bottom-left-radius:3px}
 .day.onward::after {border-top-right-radius:3px; border-bottom-right-radius:3px}
@@ -124,7 +133,7 @@ input[aria-invalid] {box-shadow:inset 0 0 0 1.5px var(--red)}
 .day:focus-visible {outline:none}
 .day:focus-visible::before {box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink); z-index:2}
 .pop::before {animation:press .3s ease-out}
-.pop.run1::after {animation:grow .2s cubic-bezier(.2,.8,.3,1)}
+.pop[data-run="1"]::after {animation:grow .2s cubic-bezier(.2,.8,.3,1)}
 
 /* Settings for the open habit */
 .editor {display:flex; align-items:center; gap:8px 32px; min-height:52px; padding:0 0 14px 32px}
@@ -152,47 +161,44 @@ input[aria-invalid] {box-shadow:inset 0 0 0 1.5px var(--red)}
 .empty {padding:28px 0 4px}
 .empty p {max-width:30ch; margin-bottom:20px; font-size:20px; line-height:1.4; letter-spacing:-.01em}
 
-/* Month: one calendar, a lane per habit */
-.month {--cell:minmax(0,1fr); --dot-missed:#cdd1d8; --dot:16px; --missed:4px; display:grid; grid-template-columns:272px minmax(0,1fr); gap:56px}
-.month .row,.month .add {min-height:48px}
-.month .editor {flex-wrap:wrap; padding-left:0}
-.month .icons {margin-left:-9px}
-.month .editor p {flex-basis:100%; font-size:14px}
-.legend {padding-top:22px}
-.weekdays {justify-items:center; padding:4px 0}
-.block {padding:8px 0 12px; box-shadow:inset 0 1px var(--line)}
-.dates {justify-items:center; padding-bottom:2px}
-.dates b {font-size:14px}
-.later b {color:var(--muted); font-weight:400}
-.lane {height:24px; transition:opacity .15s}
-.lane.dim {opacity:.18}
-.lane .day:disabled::before {display:none}
+/* Month: the week view with every day of the month in the line */
+/* The name and count sit above the line, so the days get the sheet's full width. */
+.month {--cell:minmax(0,1fr); --dot:22px; --missed:4px}
+.month .row {grid-template-columns:minmax(0,1fr) auto; min-height:0; padding:10px 0 4px}
+.month .row .days {grid-column:1/-1; grid-row:2; height:40px}
+.month .head {padding:0}
+.month .head .days {grid-row:1; height:auto}
+.month .head > :not(.days) {display:none}
+.month .days {grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr)}
+.month .head small {font-size:11px}
+.month .head .days b {width:26px; height:26px; font-size:13px}
+/* Too narrow for every date: label the 1st, each Monday and today. */
+@media (max-width:900px) {
+  .month .head span:not(.mark,.now) b {visibility:hidden}
+}
+.head .weekend small,.head .weekend b,.later b {color:var(--muted); font-weight:400}
+.head .later small {color:var(--dot-missed)}
 
-
-/* Year: the week view's layout, one mark per week */
-.year .row {grid-template-columns:minmax(0,1fr) 672px 88px 112px}
-.strips {display:flex; align-items:center}
-.strips > div {flex:var(--weeks) 1 0; min-width:0}
-.strips svg {display:block; width:100%; fill:var(--c)}
-.strips path {fill:none; stroke:var(--line); stroke-width:.8}
-.strips .missed {fill:var(--dot-missed)}
-.strips circle.now {fill:var(--tint); stroke:var(--c); stroke-width:1}
-.strips .target {fill:transparent; cursor:pointer}
-.strips .target:hover {fill:rgb(23 24 28 / .06)}
-.months {display:grid; grid-template-columns:repeat(var(--weeks),minmax(0,1fr))}
-.months button {grid-row:1; width:max-content; margin-left:-5px; padding:2px 6px; border-radius:8px; font-size:12px; line-height:18px; color:var(--muted); transition:background-color .15s,color .15s}
-.months button:hover {background:rgb(23 24 28 / .06); color:var(--ink)}
-.months .now {color:var(--ink); font-weight:500}
-.year .head {min-height:44px}
-.year .head .tail {align-self:center; padding:0}
-.year .item .months,.year i {display:none}
-.year i {font-style:normal}
+/* Year: a card per habit, a line of days for each month */
+.year {--cell:minmax(0,1fr); --dot:10px; --missed:3px; display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:8px 56px; align-items:start}
+.year .item {padding-bottom:16px}
+.year .row {grid-template-columns:minmax(0,1fr) auto; column-gap:12px; min-height:52px}
+.year .editor {flex-wrap:wrap; padding-left:0}
+.year .grid {display:grid; grid-template-columns:36px minmax(0,1fr); grid-auto-rows:16px; align-items:center}
+.year .days {grid-template-columns:repeat(31,minmax(0,1fr)); height:100%}
+.numbers span {font-size:10px; line-height:16px; color:var(--muted); text-align:center}
+.month-label {justify-self:start; margin-left:-5px; padding:0 5px; border-radius:6px; font-size:11px; line-height:16px; color:var(--muted); transition:background-color .15s,color .15s}
+.month-label:hover {background:rgb(23 24 28 / .06); color:var(--ink)}
+.month-label.now {color:var(--ink); font-weight:500}
+.year .day:disabled::before,.day.idle::before {opacity:.35}
+.year .add {grid-column:1/-1}
 
 /* Backup and restore, inline */
 footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 24px; margin-top:24px; font-size:14px; color:var(--muted)}
 .data {display:flex; gap:4px; margin-left:-14px}
 .data button {height:36px; padding:0 14px; border-radius:18px; transition:background-color .15s,color .15s}
 .data button:hover {background:rgb(23 24 28 / .07); color:var(--ink)}
+.data .due,.data .due:hover {background:var(--ink); color:#fff; font-weight:500}
 #restore-bar {flex:0 0 calc(100% + var(--pad) * 2); display:flex; align-items:center; justify-content:space-between; gap:12px 24px; margin-inline:calc(var(--pad) * -1); padding:16px var(--pad); border-radius:20px; background:var(--sheet); color:var(--ink); box-shadow:0 0 0 1px rgb(23 24 28 / .035),0 1px 2px rgb(23 24 28 / .04)}
 #warning {margin-bottom:40px; padding:14px 18px; border-radius:14px; background:#f7e4e1; color:#7a241d}
 #toast:not(:empty) {position:fixed; left:50%; bottom:28px; transform:translateX(-50%); max-width:calc(100% - 32px); padding:10px 18px; border-radius:20px; background:var(--ink); color:#fff; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; animation:rise .2s ease-out; z-index:10}
@@ -204,13 +210,10 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
 @media (max-width:1100px) {
   .week {--cell:minmax(0,1fr)}
   .week .row {grid-template-columns:minmax(0,200px) minmax(0,1fr) 76px}
-  .month {grid-template-columns:264px minmax(0,1fr); gap:28px}
-  .year .row {grid-template-columns:minmax(0,1fr) 54% 80px 108px}
 }
 @media (max-width:760px) {
   main {width:calc(100% - 40px); padding:28px 0 32px}
   :root {--pad:14px}
-  .year .row {grid-template-columns:158px minmax(0,1fr) 60px 86px}
 }
 @media (max-width:600px) {
   #summary {font-size:17px}
@@ -220,11 +223,17 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   #calendar {padding-block:12px}
   .item,.add {margin-inline:-8px; padding-inline:8px}
   .week {--dot:30px}
-  .week .row {grid-template-columns:minmax(0,1fr) auto; min-height:0; padding:8px 0}
-  .week .row .days {grid-column:1/-1; grid-row:2; height:44px}
-  .week .head {padding:0}
-  .week .head .days {grid-row:1; height:auto}
-  .week .head > :not(.days) {display:none}
+  :is(.week,.month) .row {grid-template-columns:minmax(0,1fr) auto; min-height:0; padding:8px 0}
+  :is(.week,.month) .row .days {grid-column:1/-1; grid-row:2; height:44px}
+  :is(.week,.month) .head {padding:0}
+  :is(.week,.month) .head .days {grid-row:1; height:auto}
+  :is(.week,.month) .head > :not(.days) {display:none}
+  .month {--dot:9px; --missed:3px}
+  .month .row .days {height:24px}
+  .month .head small {display:none}
+  .month .head .days b {width:22px; height:22px; font-size:11px}
+  .year {grid-template-columns:minmax(0,1fr); --dot:8px}
+  .year .grid {grid-template-columns:30px minmax(0,1fr); grid-auto-rows:14px}
   div.name {margin-right:12px}
   input {font-size:16px}
   .editor,.month .editor {flex-wrap:wrap; gap:4px 8px; padding:0 0 12px}
@@ -233,23 +242,6 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   .swatches button,.icons button {width:40px; height:40px}
   .actions {width:100%; justify-content:space-between; margin-top:4px}
   .remove {margin-left:-16px}
-  /* The key, the calendar, then adding a habit */
-  .month {--dot:18px; grid-template-columns:minmax(0,1fr); gap:0}
-  .legend {display:contents}
-  .month > div:last-child {margin-top:12px}
-  .month .add {order:1; margin-top:4px; min-height:52px}
-  .month .row {min-height:44px}
-  .lane {height:26px}
-  /* Two half-years, each with its own month names */
-  .year .row {grid-template-columns:136px minmax(0,1fr); gap:0; padding:8px 0 12px}
-  .year .head {display:none}
-  .year .row > .name {grid-column:1/-1}
-  .year .row > .tail {grid-row:2; text-align:left}
-  .year .row > .tail:first-of-type {padding-left:32px}
-  .year .strips {grid-column:1/-1; grid-row:3; display:block; margin-top:8px}
-  .year .strips > div + div {margin-top:4px}
-  .year .item .months {display:grid}
-  .year i {display:inline}
   #restore-bar {flex-direction:column; align-items:flex-start}
   #restore-bar .actions {margin-left:-2px}
 }
@@ -257,7 +249,7 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
 /* Embedded in Notion: one toolbar line, then the grid. The page itself is the sheet. */
 .embedded {--page:var(--sheet); --pad:0px}
 .embedded main {position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 24px; width:auto; padding:8px 16px 12px}
-.embedded main > :not(.today,.controls) {grid-column:1/-1}
+.embedded :is(main,#habits) > :not(.today,.controls,#habits) {grid-column:1/-1}
 .embedded .today {display:flex; align-items:baseline; gap:12px; white-space:nowrap}
 .embedded h1 {margin:0; font-size:18px; line-height:32px; letter-spacing:-.015em}
 .embedded #summary {gap:8px; margin:0; font-size:14px; letter-spacing:0}
@@ -270,6 +262,9 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
 .embedded h2 {margin-right:6px; font-size:14px}
 .embedded .step {width:32px; height:32px}
 .embedded #calendar {padding:0; border-radius:0; box-shadow:none}
+.embedded #checkin {grid-row:2; gap:6px; margin:2px 0 6px}
+.embedded #checkin button {height:34px; gap:8px; padding:0 14px 0 10px; border-radius:17px; font-size:14px}
+.embedded #checkin .glyph {width:16px; height:16px}
 .embedded .item,.embedded .add {margin-inline:-10px; padding-inline:10px; border-radius:12px}
 .embedded .row,.embedded .add {min-height:44px}
 .embedded .name {gap:10px; min-height:36px; font-size:14px}
@@ -282,14 +277,12 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
 .embedded .head .days > span {flex-direction:row; justify-content:center; gap:4px; padding:4px 0}
 .embedded .days b {width:26px; height:26px; font-size:14px}
 .embedded .head .tail {align-self:center; padding:0}
+.embedded .month {--dot:18px}
+.embedded .month .row .days {height:32px}
+.embedded .month .head .days > span {flex-direction:column; gap:0}
+.embedded .month .head .days b {width:22px; height:22px; font-size:12px}
 .embedded .head,.embedded .year .head {min-height:36px}
 .embedded .editor {min-height:44px; padding-bottom:8px}
-.embedded .month {--dot:14px}
-.embedded .month .row,.embedded .month .add {min-height:40px}
-.embedded .legend {padding-top:8px}
-.embedded .block {padding:4px 0 6px}
-.embedded .dates b {height:22px; width:22px; font-size:13px}
-.embedded .lane {height:20px}
 .embedded footer {margin-top:0; font-size:12px}
 .embedded .data button {height:32px}
 .embedded #restore-bar {padding:10px 14px; border-radius:12px; background:var(--well); box-shadow:none; font-size:14px}
@@ -297,14 +290,6 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
 .embedded #toast:not(:empty) {bottom:12px}
 @media (min-width:601px) {
   .embedded .week .row {grid-template-columns:max(22%,136px) minmax(0,1fr) 64px}
-  .embedded .month {grid-template-columns:minmax(190px,24%) minmax(0,1fr); gap:24px}
-}
-@media (min-width:761px) {
-  .embedded .year .row {grid-template-columns:minmax(0,1fr) 58% 64px 92px}
-}
-@media (min-width:601px) and (max-width:1100px) {
-  .embedded .month .swatches,.embedded .month .icons {width:100%; margin:0 -5px}
-  .embedded .month .swatches button,.embedded .month .icons button {flex:1; width:auto; min-width:0; height:30px; border-radius:15px}
 }
 @media (max-width:760px) {
   .embedded main {column-gap:10px}
@@ -314,7 +299,6 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   .embedded #today,.embedded h2 {margin-right:2px}
   .embedded #summary b {display:none}
   .embedded .editor {flex-wrap:wrap}
-  .embedded .year .row {grid-template-columns:136px minmax(0,1fr) 60px 86px}
   /* Away from today, the way back takes the place of today's summary. */
   .embedded main:has(#today:not([hidden])) #summary {display:none}
 }
@@ -328,18 +312,11 @@ footer {display:flex; flex-wrap:wrap; justify-content:space-between; align-items
   .embedded .period {grid-area:3/1/auto/-1}
   .embedded h2 {margin-right:auto}
   .embedded #summary {grid-area:3/1/auto/-1; justify-self:end; margin-right:70px}
-  .embedded #calendar {grid-row:4}
-  .embedded footer {grid-row:5}
-  /* Two habits to a line in the key, so the calendar starts sooner. */
-  .embedded .month {grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px}
-  .embedded .month > :last-child,.embedded .month .add,.embedded .month .editing {grid-column:1/-1}
-  .embedded .month > :last-child {margin-top:0}
-  .embedded .month .row {min-height:36px}
-  .embedded .month .tail {display:none}
-  .embedded .lane {height:24px}
-  .embedded .year .row {grid-template-columns:136px minmax(0,1fr)}
-  .embedded .week .row {min-height:0; padding:4px 0}
-  .embedded .week .head {padding:0}
+  .embedded #checkin {grid-row:4}
+  .embedded #calendar {grid-row:5}
+  .embedded footer {grid-row:6}
+  .embedded :is(.week,.month) .row {min-height:0; padding:4px 0}
+  .embedded :is(.week,.month) .head {padding:0}
   .embedded .head .days > span {flex-direction:column; gap:0}
   .embedded .week .row:not(.head) .days {height:36px}
   .embedded input {font-size:16px}

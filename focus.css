@@ -1,0 +1,258 @@
+/* App tabs: Habits | Focus, the same pills as the calendar's views */
+#apps {display:flex; gap:4px; margin:0 0 28px -14px}
+#apps button {height:36px; padding:0 14px; border-radius:18px; color:var(--muted); font-variant-numeric:tabular-nums; transition:background-color .15s,color .15s}
+#apps button:hover {color:var(--ink)}
+#apps [aria-pressed=true] {color:var(--ink); font-weight:500; background:rgb(23 24 28 / .07)}
+.embedded #apps,.embedded #focus {display:none}
+.embedded #habits {display:contents}
+
+/* Focus. Work is clay, breaks are green: both from the habit colours. */
+#focus {--accent:#ce6330; --line-strong:#cdd1d8}
+.f-sheet {margin-inline:calc(var(--pad) * -1); padding:28px calc(var(--pad) + 8px) 36px; border-radius:20px; background:var(--sheet); box-shadow:0 0 0 1px rgb(23 24 28 / .035),0 1px 2px rgb(23 24 28 / .04)}
+/* Pages: the same pills as the habit calendar's views */
+#focus .f-nav {margin-top:0}
+#panels {display:flex; flex-wrap:wrap; gap:4px; margin-left:-14px}
+#panels button {height:36px; padding:0 14px; border-radius:18px; color:var(--muted); font-variant-numeric:tabular-nums; transition:background-color .15s,color .15s}
+#panels button:hover {color:var(--ink)}
+#panels [aria-pressed=true] {color:var(--ink); font-weight:500; background:rgb(23 24 28 / .07)}
+.f-keys {display:inline-flex; align-items:center; gap:8px; height:36px; margin-right:-10px; padding:0 12px; border-radius:18px; color:var(--muted); font-size:14px; transition:background-color .15s,color .15s}
+.f-keys:hover {color:var(--ink); background:rgb(23 24 28 / .07)}
+.f-keys kbd {min-width:22px; padding:1px 6px; font-size:12px}
+body[data-mode=break] #focus {--accent:#1f8d54}
+#focus[hidden] {display:none}
+#focus :focus-visible {outline:2px solid var(--ink); outline-offset:2px}
+/* Undo the tracker's form styles inside Focus. */
+#focus :where(input,select,textarea) {width:auto; height:auto; padding:0; border:0; border-radius:0; background:none; box-shadow:none; font-weight:400}
+#focus :where(input):focus {box-shadow:none}
+
+/* Buttons */
+#focus .primary,#focus .ghost,#focus .chip {display:inline-flex; align-items:center; justify-content:center; height:40px; padding:0 18px; border-radius:20px; font-size:15px; white-space:nowrap; transition:background-color .15s,color .15s,box-shadow .15s}
+#focus .primary {background:var(--accent); color:#fff; font-weight:500; padding:0 28px}
+#focus .primary.big {height:52px; min-width:220px; border-radius:26px; font-size:17px}
+#focus .primary:hover {background:color-mix(in srgb,var(--accent) 85%,#000)}
+#focus .ghost {color:var(--ink); box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12)}
+#focus .ghost:hover {background:rgb(23 24 28 / .05)}
+#focus .chip {height:34px; padding:0 14px; color:var(--muted); font-size:14px}
+#focus .chip:hover {color:var(--ink)}
+#focus .chip[aria-pressed=true] {color:var(--ink); font-weight:500; background:rgb(23 24 28 / .07)}
+#focus .sq {width:40px; padding:0; font-size:18px}
+#focus .icon {width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:var(--muted); transition:background-color .15s,color .15s}
+#focus .icon:hover {color:var(--ink); background:rgb(23 24 28 / .06)}
+#focus .icon:disabled {opacity:.3; cursor:default; background:none}
+#focus .icon svg {width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+#focus .link {color:var(--muted); text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:3px; border-radius:4px; padding:0 2px}
+#focus .link:hover {color:var(--ink)}
+#focus .small {font-size:13px}
+
+/* Layout */
+[data-for=timer] {display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"status" "task" "dial" "controls"; justify-items:center; gap:24px}
+[data-for=timer][hidden] {display:none}
+.f-stage {display:contents}
+.task {grid-area:task}
+.dial {grid-area:dial}
+.f-controls {grid-area:controls; min-height:200px; display:flex; flex-direction:column; align-items:center; gap:14px}
+#idleCtl,#runCtl,#review {display:flex; flex-direction:column; align-items:center; gap:14px}
+#idleCtl[hidden],#runCtl[hidden],#review[hidden] {display:none}
+.f-row {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px}
+@media (min-width:900px) {
+  [data-for=timer] {grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"status status" "dial task" "dial controls"; grid-template-rows:auto auto 1fr; justify-items:start; column-gap:56px; row-gap:20px}
+  .dial {justify-self:center}
+  #focus .task {align-self:end; justify-items:start}
+  #focus #task,#focus #taskLabel {text-align:left; font-size:26px}
+  .f-controls,#idleCtl,#runCtl,#review {align-items:flex-start}
+  .f-controls .f-row,.rate {justify-content:flex-start}
+  #focus .f-controls .note {text-align:left}
+}
+.f-row.tight {gap:2px}
+.f-row.left {justify-content:flex-start; margin-top:10px}
+.f-presets {margin-bottom:2px}
+.f-ask {font-weight:500}
+.f-controls > div,.f-controls > p {animation:f-appear .3s ease-out}
+@keyframes f-appear {from {opacity:0}}
+#focus .note {margin:0; max-width:46ch; color:var(--muted); font-size:13px; text-align:center}
+#focus .note.left {text-align:left; max-width:none}
+#focus .note.spaced {margin-top:12px}
+#hint {color:var(--accent)!important}
+/* Controls fade while the mouse rests during a session */
+.f-chrome {transition:opacity .8s}
+body.still[data-fview=run] #focus .f-chrome {opacity:0; pointer-events:none}
+body.still[data-fview=run] #focus {cursor:none}
+
+/* Task */
+.task {width:min(520px,100%); height:44px; display:grid; place-items:center}
+#task {width:100%; padding:6px 4px; border-bottom:1px solid transparent; text-align:center; font-size:20px; font-weight:500; letter-spacing:-.01em; transition:border-color .2s}
+#task:hover {border-color:var(--line)}
+#task:focus {outline:none; border-color:var(--accent)}
+#task::placeholder {color:var(--muted); font-weight:400}
+#taskLabel {max-width:100%; font-size:20px; font-weight:500; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+/* The dial */
+.dial {position:relative; width:min(60vmin,380px,100%,calc(100dvh - 420px)); min-width:220px; aspect-ratio:1; container-type:inline-size; border-radius:50%; user-select:none; -webkit-user-select:none}
+body[data-fview=idle] .dial {cursor:grab; touch-action:none}
+body.dragging .dial {cursor:grabbing}
+.dial svg {position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+#ticks line {stroke:var(--line-strong); stroke-width:.7; stroke-linecap:round}
+#ticks line.major {stroke:var(--muted); stroke-width:1; opacity:.5}
+body:not([data-fview=idle]) #ticks {opacity:.45}
+#track {fill:none; stroke:var(--line); stroke-width:6}
+#arc {fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round}
+#knob {fill:var(--accent); r:3}
+body[data-fview=idle] #knob {r:7; stroke:var(--sheet); stroke-width:3}
+.paused #arc,.paused #knob {opacity:.35}
+body[data-fview=ring] #track {stroke:var(--accent); animation:f-bloom 2.4s ease-out}
+body[data-fview=review] #track {stroke:color-mix(in srgb,var(--accent) 35%,var(--sheet))}
+@keyframes f-bloom {0% {stroke-width:6} 25% {stroke-width:12}}
+.face {position:absolute; inset:0; display:grid; place-items:center; pointer-events:none}
+#time {font:500 21cqi/1 "Geist",system-ui,sans-serif; letter-spacing:-.05em; pointer-events:auto; white-space:nowrap; transition:opacity .3s,color .2s}
+#time.long {font-size:15cqi}
+#time i {display:inline-block; width:.6em; font-style:normal; text-align:center}
+#time i.c {width:.3em; position:relative; top:-.06em}
+body[data-fview=idle] #time {cursor:text}
+body[data-fview=idle] #time:hover {color:var(--accent)}
+.paused #time {opacity:.4}
+#timeEdit {pointer-events:auto; width:2.2em; border-bottom:2px solid var(--accent)!important; font:500 21cqi/1 "Geist",system-ui,sans-serif; letter-spacing:-.05em; text-align:center; appearance:textfield}
+#timeEdit::-webkit-inner-spin-button,#timeEdit::-webkit-outer-spin-button {appearance:none; margin:0}
+#timeEdit:focus {outline:none}
+#sub {position:absolute; top:calc(50% + 14cqi); color:var(--muted); font-size:14px; white-space:nowrap}
+
+/* After a session */
+#review {display:flex; flex-direction:column; align-items:center; gap:12px}
+.rate {display:flex; gap:6px; align-items:center}
+#focus .rate button {width:40px; height:40px; border-radius:50%; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12); font-variant-numeric:tabular-nums; transition:background-color .15s,color .15s}
+#focus .rate button:hover {background:rgb(23 24 28 / .05)}
+#focus .rate button[aria-pressed=true] {background:var(--accent); color:#fff; box-shadow:none}
+.scale {padding:0 4px; color:var(--muted); font-size:12px}
+.stepper {display:flex; gap:6px; align-items:center}
+
+/* Cycle dots and the goal, under the start button */
+.status {grid-area:status; justify-self:stretch; display:flex; flex-wrap:wrap; gap:8px 22px; justify-content:space-between; align-items:center; min-height:44px; padding-bottom:16px; border-bottom:1px solid var(--line); color:var(--muted); font-size:14px}
+body:not([data-fview=idle]) .status {visibility:hidden}
+.dots {display:inline-flex; gap:5px; margin-right:8px; vertical-align:middle}
+.dots i {width:8px; height:8px; border-radius:50%; background:var(--line-strong)}
+.dots i.on {background:var(--accent)}
+.goalbar {display:inline-block; width:64px; height:6px; margin-left:8px; border-radius:3px; background:var(--line); overflow:hidden; vertical-align:middle}
+.goalbar span {display:block; height:100%; border-radius:3px; background:var(--accent)}
+#focus .status .num {width:4em; padding:2px 6px; border-radius:6px; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12); text-align:right}
+
+/* Dialogs: the tracker's sheet */
+#focus dialog {width:min(520px,calc(100vw - 24px)); max-height:min(760px,calc(100dvh - 24px)); padding:0; border:0; border-radius:20px; background:var(--sheet); color:var(--ink); box-shadow:0 24px 64px -16px rgb(23 24 28 / .25),0 0 0 1px rgb(23 24 28 / .05)}
+#focus dialog[open] {animation:f-pop .18s ease-out}
+#focus dialog:focus {outline:none}
+@keyframes f-pop {from {opacity:0; transform:translateY(8px)}}
+#focus dialog::backdrop {background:rgb(23 24 28 / .25)}
+.dlg-head {display:flex; justify-content:space-between; align-items:center; padding:16px 14px 0 28px}
+#focus .dlg-head h2 {margin:0; font-size:18px; font-weight:500; letter-spacing:-.01em}
+.dlg-body {padding:8px 28px 28px}
+#focus h3 {margin:0 0 4px; font-size:15px; font-weight:500}
+#focus select {height:36px; padding:0 10px; border-radius:10px; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12); background:var(--sheet)}
+#focus input[type=range] {width:160px; accent-color:var(--accent)}
+#focus textarea {width:100%; min-height:96px; padding:10px 12px; border-radius:12px; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12); line-height:1.5; resize:vertical}
+#focus textarea:focus {outline:none; box-shadow:inset 0 0 0 1.5px var(--accent)}
+#noteList {margin:12px 0; padding-left:1.1em; color:var(--muted); font-size:14px}
+
+/* History */
+.f-narrow {max-width:680px}
+[data-for=history] .stats {grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:0}
+[data-for=history] :is(.f-months,.heat) {grid-template-columns:repeat(53,minmax(9px,13px))}
+@media (max-width:700px) {[data-for=history] .stats {grid-template-columns:repeat(2,minmax(0,1fr))}}
+[data-for=history] .stats > div {padding:16px 18px}
+[data-for=history] .sec {margin-top:36px}
+[data-for=history] .f-week {height:200px}
+.f-groups {display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:8px 56px}
+.stats {display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:10px 0 8px}
+.stats > div {padding:12px 14px; border-radius:14px; background:var(--well)}
+.stats b {display:block; font-size:26px; font-weight:500; line-height:1.2; letter-spacing:-.03em; white-space:nowrap}
+.stats span {color:var(--muted); font-size:13px}
+.sec {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 12px; margin:26px 0 8px}
+#focus .sec h3 {margin:0}
+.sec > span,.range-total {margin-right:6px; color:var(--muted); font-size:13px}
+#focus .sec .chip {height:30px; padding:0 12px; font-size:13px}
+/* The year as dots, like the habit calendar */
+.heatwrap {overflow-x:auto; padding:3px; margin:0 -3px}
+.f-months,.heat {display:grid; grid-template-columns:repeat(53,minmax(9px,1fr)); column-gap:3px; min-width:590px}
+.f-months {height:1.4em; overflow:hidden; color:var(--muted); font-size:11px}
+.f-months span {white-space:nowrap}
+.heat {grid-template-rows:repeat(7,auto); grid-auto-flow:column; row-gap:3px}
+.heat i,.f-legend i {display:block; aspect-ratio:1; border-radius:50%; background:var(--line)}
+.heat i[data-day] {cursor:pointer}
+.heat i.future {background:none}
+[data-l="1"] {--l:30%} [data-l="2"] {--l:55%} [data-l="3"] {--l:80%} [data-l="4"] {--l:100%}
+.heat i:not([data-l="0"]):not(.future),.f-legend i:not([data-l="0"]) {background:color-mix(in srgb,var(--accent) var(--l),var(--line))}
+.heat i:hover,.heat i.sel {outline:1.5px solid var(--ink); outline-offset:1px}
+.f-legend {display:flex; justify-content:flex-end; align-items:center; gap:3px; margin-top:8px; color:var(--muted); font-size:12px}
+.f-legend i {width:10px}
+/* Where the time went */
+.tasks {display:grid; grid-template-columns:minmax(0,1fr) minmax(60px,2fr) auto; gap:8px 14px; align-items:center; margin:8px 0 0; padding:0; list-style:none}
+.tasks li {display:contents}
+.tasks .f-name {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tasks .bar {height:8px; border-radius:4px; background:var(--well); overflow:hidden}
+.tasks .bar span {display:block; height:100%; border-radius:4px; background:var(--accent)}
+.tasks .amt {text-align:right; white-space:nowrap}
+.tasks small {color:var(--muted); font-size:12px}
+#focus .num.mins {width:2.6em; padding:0 2px; border-bottom:1px solid var(--line)!important; color:var(--ink); text-align:left; font-size:inherit; appearance:textfield}
+#focus .num.mins:hover {border-color:var(--muted)!important}
+#focus .num.mins:focus {outline:none; border-color:var(--accent)!important}
+.mins::-webkit-inner-spin-button,.mins::-webkit-outer-spin-button {appearance:none; margin:0}
+/* Bars for the week or month */
+.f-week {display:grid; grid-template-columns:repeat(var(--n,7),1fr); gap:2px; height:160px; margin-bottom:20px}
+#focus .f-week button {display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; min-width:0; height:100%; padding:6px 0; border-radius:10px; color:var(--muted); font-size:12px}
+#focus .f-week button:hover {background:var(--well)}
+#focus .f-week button[aria-pressed=true] {background:var(--well); color:var(--ink)}
+.f-week .fill {width:60%; max-width:24px; height:calc(var(--h) * 64%); min-height:2px; border-radius:12px; background:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.f-week .met .fill {background:var(--accent)}
+.f-week .v {min-height:1.2em}
+.f-week .met .v {color:var(--accent); font-weight:500}
+/* Sessions on the selected day */
+.sessions {margin:8px 0 0; padding:0; list-style:none}
+.sessions > li {display:grid; grid-template-columns:4.5em 1fr auto; gap:12px; padding:10px 0; border-top:1px solid var(--line)}
+.sessions .at {color:var(--muted)}
+.sessions .meta {color:var(--muted); font-size:13px}
+#focus .rename {width:100%; padding:0 0 1px; border-bottom:1px solid transparent; font-weight:500}
+#focus .rename:hover {border-color:var(--line)}
+#focus .rename:focus {outline:none; border-color:var(--accent)}
+.rename::placeholder {color:var(--muted); font-weight:400}
+.sessions .notes {margin:6px 0 0; padding-left:1.1em; color:var(--muted); font-size:13px}
+#focus .del {align-self:start; padding:2px 8px; border-radius:8px; color:var(--muted); font-size:13px; opacity:0}
+#focus .del:hover {color:var(--red); background:rgb(179 56 47 / .08)}
+.sessions li:hover .del,#focus .del:focus-visible,.thoughts li:hover .del {opacity:1}
+@media (hover:none) {#focus .del {opacity:1}}
+.dlg-foot {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
+#focus .dlg-foot .note {flex-basis:100%; text-align:left}
+
+/* Settings */
+.setting {display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:center; padding:14px 0; border-top:1px solid var(--line)}
+h3 + .setting {border-top:0}
+.setting .help {grid-column:1/-1; justify-self:start; text-align:left}
+#focus .f-group h3 {margin:0 0 4px; color:var(--muted); font-size:13px; font-weight:500}
+#focus .setting .num {width:4.5em; height:36px; padding:0 10px; border-radius:10px; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12); text-align:right}
+.unit {margin-left:6px; color:var(--muted)}
+.check {display:flex; gap:8px; align-items:center}
+#focus .check input {width:16px; height:16px; margin:0; accent-color:var(--accent)}
+.state {color:var(--muted)}
+.state.good {color:#1f8d54}
+
+/* Parked thoughts */
+.thoughts {margin:8px 0 0; padding:0; list-style:none}
+.thoughts li {display:grid; grid-template-columns:1fr auto; gap:2px 12px; padding:10px 0; border-top:1px solid var(--line)}
+.thoughts .check {align-items:flex-start}
+#focus .thoughts .check input {flex:none; margin-top:4px}
+.thoughts .meta {padding-left:24px; color:var(--muted); font-size:13px}
+.thoughts .del {grid-row:1/span 2; grid-column:2}
+.thoughts .is-done span {color:var(--muted); text-decoration:line-through}
+#thoughts summary {margin-top:18px; color:var(--muted); cursor:pointer}
+
+/* Keyboard shortcuts */
+.keys {display:grid; grid-template-columns:9.5em 1fr; gap:10px 18px; align-items:center; margin:8px 0 20px}
+.keys dd {margin:0}
+kbd {display:inline-block; min-width:1.9em; padding:3px 7px; border-radius:6px; box-shadow:inset 0 0 0 1px rgb(23 24 28 / .12),inset 0 -2px 0 rgb(23 24 28 / .08); font:500 13px/1.3 inherit; text-align:center}
+
+@media (max-width:600px) {
+  #apps {margin-bottom:20px}
+  .f-sheet {padding:20px calc(var(--pad) + 4px) 28px}
+  #focus .f-nav {flex-wrap:wrap}
+  .f-keys {display:none}
+  .dlg-head {padding-left:20px}
+  .dlg-body {padding:8px 20px 20px}
+}
+@media (max-height:640px) {.f-controls {min-height:160px}}
+#focus .setting .note {max-width:none; text-align:left}
